@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Photo Time Machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+  --bg-deep:#05050c;
+  --panel:rgba(255,255,255,0.05);
+  --panel-border:rgba(255,255,255,0.1);
+  --ink:#eef0ff;
+  --muted:#a3a1c4;
+  --violet:#8b5cf6;
+  --cyan:#22d3ee;
+  --pink:#f472b6;
+}
+*{ box-sizing:border-box; }
+html,body{
+  margin:0; min-height:100%;
+  background:var(--bg-deep);
+  color:var(--ink);
+  font-family:'Inter',system-ui,sans-serif;
+  overflow-x:hidden;
+}
+
+/* ============ CSS-ONLY STARFIELD ============ */
+.stars, .stars2, .stars3{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+}
+.stars{
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 90px 90px, #fff, transparent),
+    radial-gradient(2px 2px at 150px 40px, #fff, transparent),
+    radial-gradient(1px 1px at 60px 150px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 180px 120px, #fff, transparent);
+  background-size:220px 220px;
+  animation:twinkleA 3s ease-in-out infinite alternate, driftA 90s linear infinite;
+  opacity:.9;
+}
+.stars2{
+  background-image:
+    radial-gradient(1.5px 1.5px at 40px 60px, #cbd5ff, transparent),
+    radial-gradient(1px 1px at 120px 20px, #cbd5ff, transparent),
+    radial-gradient(2px 2px at 170px 100px, #cbd5ff, transparent),
+    radial-gradient(1px 1px at 200px 160px, #cbd5ff, transparent);
+  background-size:280px 280px;
+  animation:twinkleB 4.5s ease-in-out infinite alternate, driftB 140s linear infinite;
+  opacity:.6;
+}
+.stars3{
+  background-image:
+    radial-gradient(1px 1px at 10px 10px, #fff, transparent),
+    radial-gradient(1px 1px at 100px 140px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 220px 60px, #fff, transparent);
+  background-size:320px 320px;
+  animation:twinkleC 5.5s ease-in-out infinite alternate, driftC 200s linear infinite;
+  opacity:.4;
+}
+@keyframes twinkleA{ 0%{opacity:.4;} 100%{opacity:1;} }
+@keyframes twinkleB{ 0%{opacity:.2;} 100%{opacity:.7;} }
+@keyframes twinkleC{ 0%{opacity:.15;} 100%{opacity:.5;} }
+@keyframes driftA{ from{background-position:0 0;} to{background-position:-1000px 600px;} }
+@keyframes driftB{ from{background-position:0 0;} to{background-position:800px -700px;} }
+@keyframes driftC{ from{background-position:0 0;} to{background-position:-600px -900px;} }
+
+/* shooting stars */
+.shooting-star{
+  position:fixed; width:2px; height:2px; z-index:0; pointer-events:none;
+  background:#fff; border-radius:50%;
+  filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px var(--cyan));
+  opacity:0;
+}
+.shooting-star::before{
+  content:''; position:absolute; top:50%; right:0;
+  width:140px; height:1.5px; transform:translateY(-50%);
+  background:linear-gradient(90deg, transparent, #fff);
+}
+.shooting-star.s1{ top:10%; left:70%; animation:shoot 7s linear infinite; animation-delay:1s; }
+.shooting-star.s2{ top:25%; left:20%; animation:shoot 9s linear infinite; animation-delay:4s; }
+.shooting-star.s3{ top:5%;  left:45%; animation:shoot 6s linear infinite; animation-delay:7.5s; }
+@keyframes shoot{
+  0%{ opacity:0; transform:translate(0,0) rotate(35deg); }
+  4%{ opacity:1; }
+  20%{ opacity:1; transform:translate(-500px,350px) rotate(35deg); }
+  22%{ opacity:0; }
+  100%{ opacity:0; transform:translate(-500px,350px) rotate(35deg); }
+}
+
+/* drifting colour glow */
+.nebula{
+  position:fixed; inset:-20%; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(139,92,246,.30), transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(34,211,238,.22), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(244,114,182,.16), transparent 35%);
+  filter:blur(60px);
+  animation:drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift{ 0%{transform:translate(0,0) scale(1);} 100%{transform:translate(4%,-5%) scale(1.1);} }
+
+/* floating glow orbs */
+.planet{ position:fixed; z-index:0; pointer-events:none; border-radius:50%; filter:blur(2px); opacity:.5; animation:float 10s ease-in-out infinite; }
+.planet.p1{ width:70px; height:70px; top:12%; right:10%; background:radial-gradient(circle at 35% 35%, #a78bfa, #4c1d95); animation-duration:12s; }
+.planet.p2{ width:34px; height:34px; bottom:16%; left:8%; background:radial-gradient(circle at 35% 35%, #5eead4, #0f766e); animation-duration:9s; animation-delay:2s; }
+@keyframes float{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-22px);} }
+
+/* ============ layout ============ */
+.page{ position:relative; z-index:1; max-width:720px; margin:0 auto; padding:70px 24px 100px; }
+.hero{ text-align:center; margin-bottom:34px; }
+.hero h1{
+  font-size:34px; margin:0 0 10px; font-weight:800;
+  background:linear-gradient(90deg,#fff,var(--cyan),var(--violet),#fff);
+  background-size:300% auto;
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:shimmer 6s linear infinite;
+}
+@keyframes shimmer{ to{ background-position:300% center; } }
+.hero p{ color:var(--muted); margin:0; font-size:15px; }
+
+.controls{ display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:32px; }
+input[type="date"]{
+  background:var(--panel); border:1px solid var(--panel-border); color:var(--ink);
+  padding:12px 16px; border-radius:10px; font-family:inherit; font-size:14px;
+  color-scheme:dark; backdrop-filter:blur(8px);
+}
+input[type="date"]:focus{ outline:none; border-color:var(--cyan); box-shadow:0 0 0 3px rgba(34,211,238,.15); }
+
+.btn{ border:none; padding:12px 22px; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; transition:.15s; }
+.btn.primary{ background:linear-gradient(135deg,var(--violet),#6366f1); color:#fff; box-shadow:0 4px 24px rgba(139,92,246,.5); animation:pulseGlow 2.4s ease-in-out infinite; }
+@keyframes pulseGlow{ 0%,100%{box-shadow:0 4px 24px rgba(139,92,246,.4);} 50%{box-shadow:0 4px 34px rgba(139,92,246,.75);} }
+.btn.primary:hover{ transform:translateY(-2px); filter:brightness(1.1); }
+.btn.ghost{ background:rgba(34,211,238,.08); color:var(--cyan); border:1px solid rgba(34,211,238,.45); }
+.btn.ghost:hover{ background:rgba(34,211,238,.18); transform:translateY(-2px); }
+.btn:disabled{ opacity:.5; cursor:default; transform:none; }
+
+.result-card{
+  background:var(--panel); border:1px solid var(--panel-border); border-radius:20px;
+  padding:24px; backdrop-filter:blur(16px); position:relative; z-index:1;
+  animation:fadeIn .5s ease, borderGlow 4s ease-in-out infinite;
+}
+@keyframes fadeIn{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+@keyframes borderGlow{
+  0%,100%{ box-shadow:0 0 0 1px rgba(139,92,246,.15), 0 0 40px rgba(139,92,246,.08); }
+  50%{ box-shadow:0 0 0 1px rgba(34,211,238,.25), 0 0 50px rgba(34,211,238,.14); }
+}
+.result-card .placeholder{ color:var(--muted); text-align:center; margin:20px 0; }
+
+.apod-media img, .apod-media iframe{
+  width:100%; border-radius:14px; aspect-ratio:16/9; object-fit:cover;
+  border:1px solid var(--panel-border);
+}
+.apod-date{ display:inline-block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--cyan); margin:16px 0 6px; }
+.apod-title{ margin:0 0 10px; font-size:22px; }
+.apod-explain{ color:var(--muted); font-size:14px; line-height:1.65; }
+
+.download-btn{ margin-top:16px; background:rgba(94,234,212,.1); color:#5eead4; border:1px solid rgba(94,234,212,.4); }
+.download-btn:hover{ background:rgba(94,234,212,.2); }
+.download-btn.loading{ opacity:.6; cursor:wait; }
+.video-note{ margin-top:14px; font-size:12.5px; color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="stars2"></div>
+  <div class="stars3"></div>
+  <div class="shooting-star s1"></div>
+  <div class="shooting-star s2"></div>
+  <div class="shooting-star s3"></div>
+  <div class="nebula"></div>
+  <div class="planet p1"></div>
+  <div class="planet p2"></div>
+
+  <div class="page">
+    <header class="hero">
+      <h1>🚀 Space Photo Time Machine</h1>
+      <p>Pick a date since 16 June 1995 and see what NASA saw that day.</p>
+    </header>
+
+    <div class="controls">
+      <input type="date" id="datePicker" min="1995-06-16">
+      <button id="goBtn" class="btn primary">Travel</button>
+      <button id="randomBtn" class="btn ghost">🎲 Surprise Me</button>
+    </div>
+
+    <div id="result" class="result-card">
+      <p class="placeholder">Pick a date above, or hit Surprise Me.</p>
+    </div>
+  </div>
+
+  <script>
+    const API_KEY = "RNyBhvkITy625H1Wo4uMJn5C82jHwF74AeQhNNOz";
+
+// NASA publishes on US Eastern time, so "today" in your timezone may not
+// be published yet. Cap the picker one day back to avoid that gap.
+const datePicker = document.getElementById("datePicker");
+const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+datePicker.max = yesterday;
+
+async function getApod(dateStr) {
+  const url = `https://api.nasa.gov/planetary/apod?date=${dateStr}&api_key=${API_KEY}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    if (res.status === 400) {
+      throw new Error("That date isn't available yet — NASA may not have published it. Try an earlier date.");
+    }
+    if (res.status === 429) {
+      throw new Error("Rate limit hit on the shared DEMO_KEY — wait a bit, or use your own free key from api.nasa.gov.");
+    }
+    throw new Error(`NASA said: ${res.status}`);
+  }
+  return await res.json();
+}
+
+function renderApod(data) {
+  const box = document.getElementById("result");
+  const media = data.media_type === "video"
+    ? `<iframe src="${data.url}" frameborder="0" allowfullscreen></iframe>`
+    : `<img src="${data.url}" alt="${data.title}">`;
+
+  const actionHtml = data.media_type === "image"
+    ? `<button id="downloadBtn" class="btn download-btn">⬇ Download as JPG</button>`
+    : `<p class="video-note">Download isn't available for videos — only photos have a downloadable version.</p>`;
+
+  box.innerHTML = `
+    <div class="apod-media">${media}</div>
+    <span class="apod-date">${data.date}</span>
+    <h3 class="apod-title">${data.title}</h3>
+    <p class="apod-explain">${data.explanation}</p>
+    ${actionHtml}
+  `;
+
+  if (data.media_type === "image") {
+    document.getElementById("downloadBtn").addEventListener("click", (e) => {
+      downloadAsJpg(data, e.target);
+    });
+  }
+}
+
+function downloadAsJpg(data, btn) {
+  btn.textContent = "Preparing image…";
+  btn.classList.add("loading");
+  btn.disabled = true;
+
+  const rawUrl = data.hdurl || data.url;
+  const proxiedUrl = `https://images.weserv.nl/?url=${encodeURIComponent(rawUrl.replace(/^https?:\/\//, ""))}`;
+
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = proxiedUrl;
+
+  img.onload = () => {
+    const textAreaHeight = 260;
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height + textAreaHeight;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#05050c";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+
+    const pad = 44;
+    ctx.fillStyle = "#22d3ee";
+    ctx.font = "bold 30px sans-serif";
+    ctx.fillText(data.date, pad, img.height + 56);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 42px sans-serif";
+    ctx.fillText(data.title, pad, img.height + 108);
+
+    ctx.fillStyle = "#c7c5e0";
+    ctx.font = "20px sans-serif";
+    wrapText(ctx, data.explanation, pad, img.height + 148, canvas.width - pad * 2, 27, 4);
+
+    try {
+      const link = document.createElement("a");
+      link.download = `${data.date}-${data.title.replace(/\s+/g, "-").slice(0, 40)}.jpg`;
+      link.href = canvas.toDataURL("image/jpeg", 0.92);
+      link.click();
+    } catch (err) {
+      alert("Couldn't build the composite image right now. Opening the original photo instead.");
+      window.open(rawUrl, "_blank");
+    }
+
+    btn.textContent = "⬇ Download as JPG";
+    btn.classList.remove("loading");
+    btn.disabled = false;
+  };
+
+  img.onerror = () => {
+    alert("Couldn't prepare the download right now. Opening the original photo instead — right-click it to save.");
+    window.open(rawUrl, "_blank");
+    btn.textContent = "⬇ Download as JPG";
+    btn.classList.remove("loading");
+    btn.disabled = false;
+  };
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+  const words = text.split(" ");
+  let line = "";
+  let lines = 0;
+  for (let n = 0; n < words.length; n++) {
+    const testLine = line + words[n] + " ";
+    if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+      lines++;
+      if (lines >= maxLines) {
+        ctx.fillText(line.trim() + "…", x, y);
+        return;
+      }
+      ctx.fillText(line, x, y);
+      line = words[n] + " ";
+      y += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line, x, y);
+}
+
+function randomDate() {
+  const start = new Date("1995-06-16");
+  const end = new Date(datePicker.max); // stay within the same safe range
+  const days = Math.floor((end - start) / 86400000);
+  const offset = Math.floor(Math.random() * days);
+  return new Date(start.getTime() + offset * 86400000).toISOString().split("T")[0];
+}
+
+async function loadDate(dateStr) {
+  const box = document.getElementById("result");
+  box.innerHTML = `<p class="placeholder">Loading transmission from NASA…</p>`;
+  document.getElementById("goBtn").disabled = true;
+  document.getElementById("randomBtn").disabled = true;
+  try {
+    renderApod(await getApod(dateStr));
+  } catch (err) {
+    box.innerHTML = `<p class="placeholder">${err.message}</p>`;
+  }
+  document.getElementById("goBtn").disabled = false;
+  document.getElementById("randomBtn").disabled = false;
+}
+
+document.getElementById("goBtn").addEventListener("click", () => {
+  const chosen = datePicker.value;
+  if (!chosen) return alert("Pick a date first");
+  loadDate(chosen);
+});
+
+document.getElementById("randomBtn").addEventListener("click", () => loadDate(randomDate()));
+  </script>
+</body>
+</html>
